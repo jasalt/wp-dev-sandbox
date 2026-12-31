@@ -30,11 +30,10 @@ let
   };
   wp-cli = pkgs.wp-cli.override {
     php = pkgs.${php};
-    # WP-CLI 2.12 floods the output with its own deprecations on PHP 8.5.
     phpIniFile = pkgs.writeText "php.ini" ''
       memory_limit = -1
       phar.readonly = Off
-      error_reporting = E_ALL & ~E_DEPRECATED
+      auto_prepend_file = ${./wp-cli-deprecations.php}
     '';
   };
 
