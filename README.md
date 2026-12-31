@@ -36,7 +36,7 @@ Arguments of `mkSite` in the site's `flake.nix`:
 - `title`: used on the first install
 - `theme`: directory in `themes/` to link and activate
 - `plugins`: directories in `plugins/` to link and activate
-- `php`: Nixpkgs attribute, default `"php84"`
+- `php`: Nixpkgs attribute, default `"php85"`
 
 ## Update
 

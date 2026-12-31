@@ -10,7 +10,7 @@
   title ? "WordPress", # used on the first install
   theme ? null, # directory in themes/ to link and activate
   plugins ? [ ], # directories in plugins/ to link and activate
-  php ? "php84", # Nixpkgs attribute
+  php ? "php85", # Nixpkgs attribute
 }:
 let
   inherit (pkgs) lib mariadb;
@@ -28,7 +28,15 @@ let
       post_max_size = 64M
     '';
   };
-  wp-cli = pkgs.wp-cli.override { php = pkgs.${php}; };
+  wp-cli = pkgs.wp-cli.override {
+    php = pkgs.${php};
+    # WP-CLI 2.12 floods the output with its own deprecations on PHP 8.5.
+    phpIniFile = pkgs.writeText "php.ini" ''
+      memory_limit = -1
+      phar.readonly = Off
+      error_reporting = E_ALL & ~E_DEPRECATED
+    '';
+  };
 
   # Every script starts in the project root.
   script =
