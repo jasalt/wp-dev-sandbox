@@ -7,6 +7,8 @@ MariaDB (Unix socket only), Caddy and [Mailpit](https://github.com/axllent/mailp
 
 - `lib/mk-site.nix`: the services, WordPress setup and jail.
 - `template/`: starting point for a site.
+- `tests/site.sh`: runs a site from the template in the real jail. GitHub
+  Actions runs it on macOS and Ubuntu.
 
 ## Start a site
 
