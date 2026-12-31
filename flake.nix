@@ -1,5 +1,5 @@
 {
-  description = "WordPress development sites in a Seatbelt jail";
+  description = "WordPress development sites in a jail";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -12,14 +12,29 @@
   outputs =
     { nixpkgs, agent-sandbox, ... }:
     let
-      system = "aarch64-darwin";
+      inherit (nixpkgs) lib;
+      systems = [
+        "aarch64-darwin"
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
     in
     {
-      lib.mkSite = import ./lib/mk-site.nix {
-        inherit system;
-        pkgs = nixpkgs.legacyPackages.${system};
-        inherit (agent-sandbox.lib.${system}) mkSandbox;
-      };
+      lib.mkSite =
+        settings:
+        let
+          sites = lib.genAttrs systems (
+            system:
+            import ./lib/mk-site.nix {
+              pkgs = nixpkgs.legacyPackages.${system};
+              inherit (agent-sandbox.lib.${system}) mkSandbox;
+            } settings
+          );
+        in
+        {
+          packages = lib.mapAttrs (_: site: site.packages) sites;
+          apps = lib.mapAttrs (_: site: site.apps) sites;
+        };
 
       templates.default = {
         path = ./template;

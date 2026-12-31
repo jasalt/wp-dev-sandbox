@@ -1,8 +1,7 @@
-# Returns the flake outputs of a site: `nix run` starts it, and
-# `nix run .#wp` runs WP-CLI. Both run in a jail, from the project root.
+# Returns the packages and apps of a site for one system: `nix run` starts it,
+# and `nix run .#wp` runs WP-CLI. Both run in a jail, from the project root.
 {
   pkgs,
-  system,
   mkSandbox,
 }:
 {
@@ -283,8 +282,8 @@ let
   };
 in
 {
-  packages.${system} = packages;
-  apps.${system} = {
+  inherit packages;
+  apps = {
     default = {
       type = "app";
       program = "${packages.default}/bin/wp-site";
