@@ -1,0 +1,6 @@
+# Tarball URLs: devenv's git client fails TLS handshakes inside a Seatbelt jail.
+inputs:
+  nixpkgs:
+    url: https://github.com/NixOS/nixpkgs/archive/c844c734907996d0ba3628f9b4815934b41e6248.tar.gz
+  devenv:
+    url: https://github.com/cachix/devenv/archive/refs/tags/v2.5.0.tar.gz?dir=src/modules

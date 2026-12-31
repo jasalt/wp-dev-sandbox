@@ -1,0 +1,49 @@
+{
+  "nodes": {
+    "agent-sandbox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798400603,
+        "narHash": "sha256-TRBJXx6LEYuuh1MCwUAJpywp0lOyOH9uW04DKnH5WQQ=",
+        "owner": "archie-judd",
+        "repo": "agent-sandbox.nix",
+        "rev": "86eba5c01283cbc68a27e4d5ae9939af5ae532da",
+        "type": "github"
+      },
+      "original": {
+        "owner": "archie-judd",
+        "ref": "v6.4.0",
+        "repo": "agent-sandbox.nix",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1798613536,
+        "narHash": "sha256-rI7bDbY2rfK1YowuoHYtnbwXe7WD2nwa+HBCUgoArbw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c844c734907996d0ba3628f9b4815934b41e6248",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "agent-sandbox": "agent-sandbox",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
