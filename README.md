@@ -47,3 +47,11 @@ This also updates PHP, MariaDB and Caddy. WordPress updates itself.
 
 - Outbound internet is open.
 - The project path must be short: macOS limits socket paths to 103 bytes.
+
+## Known issues
+
+- On macOS, `nix run` may print `Segmentation fault: 11` while building
+  `launch.sh`. This is a Nixpkgs `bash` bug
+  ([#570561](https://github.com/NixOS/nixpkgs/issues/570561), fix in
+  [#565511](https://github.com/NixOS/nixpkgs/pull/565511)). The build still
+  completes and the site is unaffected.
