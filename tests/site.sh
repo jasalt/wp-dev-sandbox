@@ -13,7 +13,8 @@ current=setup
 failed=
 
 stop() {
-  kill -INT -- "-$pid"
+  # It may have exited already; the site log should still be shown.
+  kill -INT -- "-$pid" 2>/dev/null || true
   wait "$pid" || true
   pid=
 }
