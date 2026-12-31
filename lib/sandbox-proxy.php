@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Sandbox proxy
- * Description: Makes WordPress trust the jail's filtering proxy, which it reaches through the environment. WordPress otherwise uses its own certificate list.
+ * Description: Makes WordPress' HTTP requests work through the jail's filtering proxy.
  */
 add_filter(
 	'http_request_args',
@@ -9,6 +9,11 @@ add_filter(
 		$bundle = getenv( 'SSL_CERT_FILE' );
 		if ( $bundle ) {
 			$args['sslcertificates'] = $bundle;
+		}
+		// This check needs DNS, which only the proxy has. The proxy limits what
+		// can be reached instead.
+		if ( getenv( 'HTTPS_PROXY' ) ) {
+			$args['reject_unsafe_urls'] = false;
 		}
 		return $args;
 	}

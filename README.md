@@ -47,7 +47,8 @@ This also updates PHP, MariaDB and Caddy. WordPress updates itself.
   requests are in `proxy.log` in the newest directory of
   `~/.local/state/agent-sandbox`.
 - PHP code that ignores proxy settings, such as `file_get_contents()`, can't
-  reach the internet at all.
+  reach the internet at all. The jail also has no DNS, so code that looks up a
+  domain itself fails.
 - Your browser is outside the jail, so scripts on the site's pages are not
   restricted.
 - Plugins that send mail through an allowed domain bypass Mailpit.
