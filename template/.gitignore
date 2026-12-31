@@ -1,0 +1,5 @@
+.cache/
+.devenv/
+.devenv.flake.nix
+.run/
+wordpress/

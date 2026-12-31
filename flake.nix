@@ -1,5 +1,5 @@
 {
-  description = "devenv inside an agent-sandbox.nix Seatbelt jail";
+  description = "Shared devenv and Seatbelt jail for WordPress projects";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -15,7 +15,7 @@
       system = "aarch64-darwin";
       pkgs = nixpkgs.legacyPackages.${system};
       sbx = agent-sandbox.lib.${system};
-      port = 8080; # also set in ../devenv.nix
+      ports = nixpkgs.lib.range 8080 8089; # also in module/devenv.nix
 
       # A script, because mkSandbox escapes double quotes in env values.
       makeTmpdir = pkgs.writeShellScript "make-tmpdir" ''
@@ -32,14 +32,12 @@
         allowNix = true;
         allowUnixSockets = true;
 
-        # This directory is evaluated outside the jail, so keep it read-only.
-        roDirs = [ "$PWD/sandbox" ];
-
         # Binding is allowed because allowedDomains is unset. publishedPorts
-        # keeps the site reachable if you set allowedDomains later.
-        publishedPorts = [ port ];
-        # Lets WordPress call itself (WP-Cron, Site Health).
-        allowedHostPorts = [ port ];
+        # keeps sites reachable if you set allowedDomains later.
+        publishedPorts = ports;
+        # Lets WordPress call itself (WP-Cron, Site Health). Sites running at
+        # the same time can also reach each other.
+        allowedHostPorts = ports;
 
         env = {
           # The jail denies /tmp. Socket paths must stay under 104 bytes.
@@ -59,6 +57,10 @@
       apps.${system}.default = {
         type = "app";
         program = "${devenv}/bin/devenv-sandboxed";
+      };
+      templates.default = {
+        path = ./template;
+        description = "WordPress site using the shared environment";
       };
     };
 }
