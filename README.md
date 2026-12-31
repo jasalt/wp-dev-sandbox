@@ -1,56 +1,49 @@
-# wp-devenv-sandbox (wds)
+# wp-dev-sandbox (wds)
 
-Shared [devenv](https://devenv.sh) setup for WordPress projects, run inside an
-[agent-sandbox.nix](https://github.com/archie-judd/agent-sandbox.nix) Seatbelt
-jail. Apple Silicon macOS only.
+WordPress development sites that run in an
+[agent-sandbox.nix](https://github.com/archie-judd/agent-sandbox.nix). [process-compose](https://github.com/F1bonacc1/process-compose) runs
+PHP-FPM, MariaDB (Unix socket only) and Caddy.
 
-- `flake.nix`: the `devenv-sandboxed` command and the site template.
-- `module/devenv.nix`: PHP-FPM, MariaDB (Unix socket only), Caddy, WordPress.
+- `lib/mk-site.nix`: the services, WordPress setup and jail.
 - `template/`: starting point for a site.
-
-## Install the command
-
-In a Home Manager flake, add the input:
-
-    inputs.wds.url = "github:jasalt/wp-devenv-sandbox";
-
-and the package:
-
-    home.packages = [ inputs.wds.packages.${pkgs.stdenv.hostPlatform.system}.default ];
-
-Or run it without installing: `nix run github:jasalt/wp-devenv-sandbox -- up`.
 
 ## Start a site
 
     mkdir my-site && cd my-site
-    nix flake init -t github:jasalt/wp-devenv-sandbox
-    devenv-sandboxed up
+    git init
+    nix flake init -t github:jasalt/wp-dev-sandbox
+    git add .
+    nix run
 
-Run it in a regular terminal, because Seatbelt jails can't nest. The default
-address is http://127.0.0.1:8080 (`/wp-admin`, `admin` / `admin`).
-
-Commit `devenv.nix`, `devenv.yaml`, `devenv.lock`, `themes/` and `plugins/`.
-WordPress and the database are local and ignored by Git.
-
-Options in `devenv.nix`: `wds.port`, `wds.title`, `wds.theme`, `wds.plugins`,
-`wds.php`. Any other devenv option works too.
+Run it from the site's root, in a regular terminal: macOS Seatbelt jails can't nest.
+The default address is http://127.0.0.1:8080 (`/wp-admin`, `admin` / `admin`).
+Ctrl-C stops it.
 
 WP-CLI, while the site is running:
 
-    devenv-sandboxed shell -- wp --path=wordpress plugin list
+    nix run .#wp -- plugin list
 
-Delete the site's WordPress and database:
+Commit `flake.nix`, `flake.lock`, `themes/` and `plugins/`. WordPress and the
+database are local and ignored by Git. To delete them:
 
-    rm -rf wordpress .devenv/state .run
+    rm -rf wordpress .state
+
+## Settings
+
+Arguments of `mkSite` in the site's `flake.nix`:
+
+- `port`: one per site, default 8080
+- `title`: used on the first install
+- `theme`: directory in `themes/` to link and activate
+- `plugins`: directories in `plugins/` to link and activate
+- `php`: Nixpkgs attribute, default `"php84"`
 
 ## Update
 
-Change the `wds` tag in the site's `devenv.yaml`, then run
-`devenv-sandboxed update`. The command itself updates with your Home Manager
-flake.
+Change the `wds` tag in the site's `flake.nix`, then run `nix flake update`.
+This also updates PHP, MariaDB and Caddy. WordPress updates itself.
 
 ## Limits
 
-- Ports are 8080-8089, one per site. Running sites can reach each other.
-- Outbound internet is open. Set `allowedDomains` in `flake.nix` to restrict it.
-- `allowNix` lets the jail use the Nix daemon, whose builds run outside it.
+- Outbound internet is open.
+- The project path must be short: macOS limits socket paths to 103 bytes.
