@@ -49,6 +49,8 @@ This also updates PHP, MariaDB and Caddy. WordPress updates itself.
 - PHP code that ignores proxy settings, such as `file_get_contents()`, can't
   reach the internet at all. The jail also has no DNS, so code that looks up a
   domain itself fails.
+- Code in the jail can still change the project's files, including your themes
+  and plugins. `flake.nix` and `flake.lock` are read-only.
 - Your browser is outside the jail, so scripts on the site's pages are not
   restricted.
 - Plugins that send mail through an allowed domain bypass Mailpit.
