@@ -68,6 +68,8 @@ done
 
 step "build"
 cp -R "$repo/template/." "$site"
+cp "$repo/tests/jail-checks.php" "$site/plugins/my-plugin/"
+echo "require __DIR__ . '/jail-checks.php';" >>"$site/plugins/my-plugin/my-plugin.php"
 cd "$site"
 sed -i.bak "s|github:jasalt/wp-dev-sandbox/[^\"]*|path:$repo|" flake.nix
 rm flake.nix.bak
@@ -86,21 +88,17 @@ check "plugin is active" grep -q 'my-plugin is active' .state/page.html
 check "login page" curl -fsS -o /dev/null "$url/wp-login.php"
 check "wordpress.org is reachable" wp plugin install hello-dolly
 
-# shellcheck disable=SC2016 # PHP variables
-{
-  check "WordPress can call itself" wp eval '
-    $r = wp_remote_get( home_url() );
-    exit( wp_remote_retrieve_response_code( $r ) === 200 ? 0 : 1 );'
-  check "other domains are blocked by the proxy" wp eval '
-    $r = wp_safe_remote_get( "https://example.com/" );
-    exit( is_wp_error( $r ) && str_contains( $r->get_error_message(), "403" ) ? 0 : 1 );'
-  check "1.1.1.1 is reachable outside the jail" \
-    curl -sS -m 20 -o /dev/null https://1.1.1.1/
-  check "direct connections are blocked by the jail" wp eval '
-    exit( @stream_socket_client( "tcp://1.1.1.1:443", $code, $error, 5 ) ? 1 : 0 );'
-}
-check "flake files are read-only in the jail" wp eval '
-  exit( @fopen( "flake.nix", "a" ) || @fopen( "flake.lock", "a" ) ? 1 : 0 );'
+check "1.1.1.1 is reachable outside the jail" \
+  curl -sS -m 20 -o /dev/null https://1.1.1.1/
+# The site and WP-CLI run in different jails.
+in_site() { [ "$(curl -fsS -m 30 "$url/?jail_check=$1")" = ok ]; }
+in_wp_cli() { wp eval "exit( jail_check( '$1' ) ? 0 : 1 );"; }
+for jail in in_site in_wp_cli; do
+  check "$jail: WordPress can call itself" "$jail" self-request
+  check "$jail: other domains are blocked by the proxy" "$jail" blocked-domain
+  check "$jail: direct connections are blocked by the jail" "$jail" direct-connection
+  check "$jail: flake files are read-only" "$jail" read-only-flake
+done
 
 caught() { curl -fsS "$mail/api/v1/messages" | grep -c "$1" >/dev/null; }
 check "password reset form" \
