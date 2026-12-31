@@ -179,7 +179,8 @@ let
       fi
       if [ -L "$target" ]; then return; fi
       ln -s "../../../''${kind}s/$name" "$target"
-      wp "$kind" activate "$name"
+      # Without the link, the next start tries again.
+      wp "$kind" activate "$name" || { rm "$target"; return 1; }
     }
     ${lib.optionalString (theme != null) "link theme ${lib.escapeShellArg theme}"}
     ${lib.concatMapStringsSep "\n" (p: "link plugin ${lib.escapeShellArg p}") plugins}
