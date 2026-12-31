@@ -6,8 +6,8 @@
     { wds, ... }:
     wds.lib.mkSite {
       # Ports on 127.0.0.1. Sites running at the same time need their own.
-      port = 8080;
-      mailPort = 8025; # inbox for mail WordPress sends; null turns it off
+      port = 8810;
+      mailPort = 8811; # inbox for mail WordPress sends; null turns it off
 
       # Used on the first install only.
       title = "My site";

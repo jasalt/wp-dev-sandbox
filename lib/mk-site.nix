@@ -6,10 +6,10 @@
   mkSandbox,
 }:
 {
-  port ? 8080, # on 127.0.0.1; give each site its own
+  port ? 8810, # on 127.0.0.1; give each site its own
   title ? "WordPress", # used on the first install
   theme ? null, # directory in themes/ to link and activate
-  mailPort ? 8025, # web inbox that catches outgoing mail; one per site, null disables
+  mailPort ? 8811, # web inbox that catches outgoing mail; one per site, null disables
   plugins ? [ ], # directories in plugins/ to link and activate
   php ? "php85", # Nixpkgs attribute
 }:

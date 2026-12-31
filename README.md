@@ -19,8 +19,8 @@ MariaDB (Unix socket only), Caddy and [Mailpit](https://github.com/axllent/mailp
 Run it from the site's root, in a regular terminal: macOS Seatbelt jails can't nest.
 Ctrl-C stops it.
 
-- Site: http://127.0.0.1:8080 (`/wp-admin`, `admin` / `admin`)
-- Outgoing mail: http://127.0.0.1:8025
+- Site: http://127.0.0.1:8810 (`/wp-admin`, `admin` / `admin`)
+- Outgoing mail: http://127.0.0.1:8811
 
 WP-CLI, while the site is running:
 
