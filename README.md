@@ -2,7 +2,7 @@
 
 WordPress development sites that run in an
 [agent-sandbox.nix](https://github.com/archie-judd/agent-sandbox.nix). [process-compose](https://github.com/F1bonacc1/process-compose) runs
-PHP-FPM, MariaDB (Unix socket only) and Caddy.
+PHP-FPM, MariaDB (Unix socket only), Caddy and Mailpit.
 
 - `lib/mk-site.nix`: the services, WordPress setup and jail.
 - `template/`: starting point for a site.
@@ -33,10 +33,18 @@ database are local and ignored by Git. To delete them:
 Arguments of `mkSite` in the site's `flake.nix`:
 
 - `port`: one per site, default 8080
+- `mailPort`: web inbox for outgoing mail, one per site, default 8025; `null`
+  turns it off
 - `title`: used on the first install
 - `theme`: directory in `themes/` to link and activate
 - `plugins`: directories in `plugins/` to link and activate
 - `php`: Nixpkgs attribute, default `"php85"`
+
+## Mail
+
+[Mailpit](https://github.com/axllent/mailpit) catches mail sent through PHP's
+`mail()`, WordPress' default. The default inbox is http://127.0.0.1:8025. Plugins that send through their own SMTP server or API
+bypass it and can send real mail.
 
 ## Update
 

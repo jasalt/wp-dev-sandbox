@@ -6,6 +6,7 @@
     { wds, ... }:
     wds.lib.mkSite {
       port = 8080; # one per site
+      mailPort = 8025; # inbox for outgoing mail; one per site
       title = "My site";
       theme = "my-theme";
       plugins = [ "my-plugin" ];

@@ -9,6 +9,7 @@
   port ? 8080, # on 127.0.0.1; give each site its own
   title ? "WordPress", # used on the first install
   theme ? null, # directory in themes/ to link and activate
+  mailPort ? 8025, # web inbox that catches outgoing mail; one per site, null disables
   plugins ? [ ], # directories in plugins/ to link and activate
   php ? "php85", # Nixpkgs attribute
 }:
@@ -16,6 +17,13 @@ let
   inherit (pkgs) lib mariadb;
   url = "http://127.0.0.1:${toString port}";
   fallbackTheme = "twentytwentyfive";
+
+  mail = mailPort != null;
+  mailUrl = "http://127.0.0.1:${toString mailPort}";
+  # For both PHP-FPM and WP-CLI.
+  mailIni = lib.optionalString mail ''
+    sendmail_path = "${lib.getExe pkgs.mailpit} sendmail -S unix:''${SITE_RUN}/smtp.sock -t"
+  '';
 
   phpPackage = pkgs.${php}.buildEnv {
     # The jail denies /tmp, PHP's fallback for these.
@@ -26,6 +34,7 @@ let
       memory_limit = 256M
       upload_max_filesize = 64M
       post_max_size = 64M
+      ${mailIni}
     '';
   };
   wp-cli = pkgs.wp-cli.override {
@@ -34,6 +43,7 @@ let
       memory_limit = -1
       phar.readonly = Off
       auto_prepend_file = ${./wp-cli-deprecations.php}
+      ${mailIni}
     '';
   };
 
@@ -106,6 +116,12 @@ let
     exec ${pkgs.caddy}/bin/caddy run --config ${caddyfile} --adapter caddyfile
   '';
 
+  mailpitStart = script "mailpit-start" ''
+    exec ${lib.getExe pkgs.mailpit} --listen 127.0.0.1:${toString mailPort} \
+      --smtp "unix:$SITE_RUN/smtp.sock:0600" \
+      --database "$PWD/.state/mail.db" --disable-version-check
+  '';
+
   # Installs WordPress on the first start, then only applies changed settings.
   setup = script "wordpress-setup" ''
     docroot=$PWD/wordpress
@@ -159,6 +175,7 @@ let
     ${lib.optionalString (theme != null) "link theme ${lib.escapeShellArg theme}"}
     ${lib.concatMapStringsSep "\n" (p: "link plugin ${lib.escapeShellArg p}") plugins}
     echo "Site: ${url}  Admin: ${url}/wp-admin (admin / admin)"
+    ${lib.optionalString mail ''echo "Mail: ${mailUrl}"''}
   '';
 
   service =
@@ -191,7 +208,8 @@ let
         depends_on.setup.condition = "process_completed_successfully";
         depends_on.php-fpm.condition = "process_started";
       };
-    };
+    }
+    // lib.optionalAttrs mail { mailpit = service mailpitStart { }; };
   };
 
   start = pkgs.writeShellScriptBin "site-start" ''
@@ -215,6 +233,7 @@ let
   '';
 
   wp = pkgs.writeShellScriptBin "site-wp" ''
+    export SITE_RUN=$PWD/.state/run
     exec ${wp-cli}/bin/wp --path="$PWD/wordpress" "$@"
   '';
 
@@ -240,7 +259,7 @@ let
       binName = "site-start";
       outName = "wp-site";
       allowedPackages = [ pkgs.coreutils ];
-      publishedPorts = [ port ];
+      publishedPorts = [ port ] ++ lib.optional mail mailPort;
     };
     wp = jail {
       pkg = wp;
