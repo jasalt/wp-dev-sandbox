@@ -85,6 +85,7 @@ step "first start"
 start
 
 check "plugin is active" grep -q 'my-plugin is active' .state/page.html
+check "theme is active" wp theme is-active my-theme
 check "login page" curl -fsS -o /dev/null "$url/wp-login.php"
 check "wordpress.org is reachable" wp plugin install hello-dolly
 
