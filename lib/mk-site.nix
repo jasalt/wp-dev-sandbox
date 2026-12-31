@@ -247,7 +247,7 @@ let
     mkSandbox (
       {
         allowUnixSockets = true;
-        # Lets WordPress call itself (WP-Cron, Site Health).
+        # Lets WP-CLI reach the site, which runs in another jail.
         allowedHostPorts = [ port ];
         allowedDomains =
           if allowedDomains == null then null else [ "wordpress.org" ] ++ allowedDomains;
@@ -267,6 +267,9 @@ let
       outName = "wp-site";
       allowedPackages = [ pkgs.coreutils ];
       publishedPorts = [ port ] ++ lib.optional mail mailPort;
+      # On Linux this would redirect the jail's own loopback to the host,
+      # looping requests to the published port. macOS shares the host's loopback.
+      allowedHostPorts = lib.optional pkgs.stdenv.hostPlatform.isDarwin port;
     };
     wp = jail {
       pkg = wp;
