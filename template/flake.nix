@@ -1,6 +1,6 @@
 {
-  # After changing the tag, run `nix flake update`.
-  inputs.wds.url = "github:jasalt/wp-dev-sandbox/v0.1.0";
+  # flake.lock pins the commit. `nix flake update wds` moves to the latest.
+  inputs.wds.url = "github:jasalt/wp-dev-sandbox";
 
   outputs =
     { wds, ... }:

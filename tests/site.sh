@@ -71,7 +71,7 @@ cp -R "$repo/template/." "$site"
 cp "$repo/tests/jail-checks.php" "$site/plugins/my-plugin/"
 echo "require __DIR__ . '/jail-checks.php';" >>"$site/plugins/my-plugin/my-plugin.php"
 cd "$site"
-sed -i.bak "s|github:jasalt/wp-dev-sandbox/[^\"]*|path:$repo|" flake.nix
+sed -i.bak "s|github:jasalt/wp-dev-sandbox|path:$repo|" flake.nix
 rm flake.nix.bak
 grep -q "path:$repo" flake.nix
 mkdir .state

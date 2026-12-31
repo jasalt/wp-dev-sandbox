@@ -38,8 +38,11 @@ Settings are explained in [`template/flake.nix`](template/flake.nix).
 
 ## Update
 
-Change the `wds` tag in the site's `flake.nix`, then run `nix flake update`.
-This also updates PHP, MariaDB and Caddy. WordPress updates itself.
+    nix flake update wds
+
+This moves the site to the latest commit on `master`, which also sets the
+versions of PHP, MariaDB and Caddy. `flake.lock` pins the commit until then.
+WordPress updates itself.
 
 ## Limits
 
