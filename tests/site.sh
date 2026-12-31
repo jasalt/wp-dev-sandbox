@@ -9,6 +9,8 @@ url=http://127.0.0.1:8810
 mail=http://127.0.0.1:8811
 site=$(mktemp -d "$HOME/wds-XXXXXX")
 pid=
+current=setup
+failed=
 
 stop() {
   kill -INT -- "-$pid"
@@ -19,7 +21,11 @@ cleanup() {
   status=$?
   if [ -n "$pid" ]; then stop; fi
   if [ "$status" != 0 ]; then
-    echo "FAILED. Site log:"
+    # Shown on the run's page, which needs no login.
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      echo "::error title=site.sh::Failed: ${failed:-$current}"
+    fi
+    echo "FAILED: ${failed:-$current}. Site log:"
     cat "$site.log" || true
   fi
   rm -rf "$site" "$site.log"
@@ -38,7 +44,19 @@ start() {
   return 1
 }
 wp() { nix run '.#wp' -- "$@"; }
-step() { echo "== $*"; }
+step() {
+  current=$*
+  echo "== $current"
+}
+# Continues after a failure, so that one run shows them all.
+check() {
+  step "$1"
+  shift
+  if ! "$@"; then
+    echo "-- failed"
+    failed="${failed:+$failed; }$current"
+  fi
+}
 
 for port in "$url" "$mail"; do
   if curl -s -m 5 -o /dev/null "$port"; then
@@ -62,37 +80,40 @@ nix build --no-link '.#default' '.#wp'
 
 step "first start"
 start
-grep -q 'my-plugin is active' .state/page.html
-curl -fsS -o /dev/null "$url/wp-login.php"
 
-step "wordpress.org is reachable"
-wp plugin install hello-dolly
+check "plugin is active" grep -q 'my-plugin is active' .state/page.html
+check "login page" curl -fsS -o /dev/null "$url/wp-login.php"
+check "wordpress.org is reachable" wp plugin install hello-dolly
 
-step "WordPress can call itself"
-wp eval 'exit( wp_remote_retrieve_response_code( wp_remote_get( home_url() ) ) === 200 ? 0 : 1 );'
+# shellcheck disable=SC2016 # PHP variables
+{
+  check "WordPress can call itself" wp eval '
+    $r = wp_remote_get( home_url() );
+    exit( wp_remote_retrieve_response_code( $r ) === 200 ? 0 : 1 );'
+  check "other domains are blocked by the proxy" wp eval '
+    $r = wp_safe_remote_get( "https://example.com/" );
+    exit( is_wp_error( $r ) && str_contains( $r->get_error_message(), "403" ) ? 0 : 1 );'
+  check "1.1.1.1 is reachable outside the jail" \
+    curl -sS -m 20 -o /dev/null https://1.1.1.1/
+  check "direct connections are blocked by the jail" wp eval '
+    exit( @stream_socket_client( "tcp://1.1.1.1:443", $code, $error, 5 ) ? 1 : 0 );'
+}
+check "flake files are read-only in the jail" wp eval '
+  exit( @fopen( "flake.nix", "a" ) || @fopen( "flake.lock", "a" ) ? 1 : 0 );'
 
-step "other domains are blocked by the proxy"
-wp eval '$r = wp_remote_get( "https://example.com/" );
-  exit( is_wp_error( $r ) && str_contains( $r->get_error_message(), "403" ) ? 0 : 1 );'
+caught() { curl -fsS "$mail/api/v1/messages" | grep -c "$1" >/dev/null; }
+check "password reset form" \
+  curl -fsS -o /dev/null -d user_login=admin "$url/wp-login.php?action=lostpassword"
+check "mail from the site is caught" caught 'Password Reset'
+check "WP-CLI sends mail" \
+  wp eval 'exit( wp_mail( "a@example.com", "From WP-CLI", "hi" ) ? 0 : 1 );'
+check "mail from WP-CLI is caught" caught 'From WP-CLI'
 
-step "direct connections are blocked by the jail"
-curl -sS -m 20 -o /dev/null https://1.1.1.1/ # works outside it
-wp eval 'exit( @stream_socket_client( "tcp://1.1.1.1:443", $code, $error, 5 ) ? 1 : 0 );'
-
-step "flake files are read-only in the jail"
-wp eval 'exit( @fopen( "flake.nix", "a" ) || @fopen( "flake.lock", "a" ) ? 1 : 0 );'
-
-step "mail from the site and WP-CLI is caught"
-curl -fsS -o /dev/null -d user_login=admin "$url/wp-login.php?action=lostpassword"
-wp eval 'exit( wp_mail( "a@example.com", "From WP-CLI", "hi" ) ? 0 : 1 );'
-curl -fsS "$mail/api/v1/messages" >.state/mail.json
-grep -q 'Password Reset' .state/mail.json
-grep -q 'From WP-CLI' .state/mail.json
-
-step "restart keeps data"
-wp option update blogname 'Kept title'
+check "change the title" wp option update blogname 'Kept title'
+step "restart"
 stop
 start
-grep -q '<title>Kept title' .state/page.html
+check "restart keeps data" grep -q '<title>Kept title' .state/page.html
 
+if [ -n "$failed" ]; then exit 1; fi
 echo "All passed"
