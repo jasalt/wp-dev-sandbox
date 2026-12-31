@@ -10,6 +10,7 @@
   title ? "WordPress", # used on the first install
   theme ? null, # directory in themes/ to link and activate
   mailPort ? 8811, # web inbox that catches outgoing mail; one per site, null disables
+  allowedDomains ? [ ], # reachable besides wordpress.org, with subdomains; null allows all
   plugins ? [ ], # directories in plugins/ to link and activate
   php ? "php85", # Nixpkgs attribute
 }:
@@ -94,6 +95,8 @@ let
     pm.min_spare_servers = 1
     pm.max_spare_servers = 4
     catch_workers_output = yes
+    ; Keeps the proxy settings that agent-sandbox puts in the environment.
+    clear_env = no
   '';
   phpFpmStart = script "php-fpm-start" ''
     exec ${phpPackage}/bin/php-fpm --nodaemonize --fpm-config ${fpmConfig}
@@ -148,6 +151,9 @@ let
         --dbpass=wordpress --skip-check
       wp config set FS_METHOD direct
     fi
+    mkdir -p "$docroot/wp-content/mu-plugins"
+    install -m 644 ${./sandbox-proxy.php} \
+      "$docroot/wp-content/mu-plugins/sandbox-proxy.php"
     # These follow the port and the project's location.
     wp config set DB_HOST "localhost:$socket"
     wp config set WP_HOME ${url}
@@ -244,6 +250,8 @@ let
         allowUnixSockets = true;
         # Lets WordPress call itself (WP-Cron, Site Health).
         allowedHostPorts = [ port ];
+        allowedDomains =
+          if allowedDomains == null then null else [ "wordpress.org" ] ++ allowedDomains;
         # Evaluated outside the jail, so must not be writable inside it.
         roFiles = [
           "$PWD/flake.nix"

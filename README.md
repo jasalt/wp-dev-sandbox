@@ -24,7 +24,8 @@ Ctrl-C stops it.
 
 WP-CLI, while the site is running:
 
-    nix run .#wp -- plugin list
+    nix run '.#wp' -- plugin list
+    nix run '.#wp' -- search-replace http://127.0.0.1:8810 http://127.0.0.1:8820
 
 Commit `flake.nix`, `flake.lock`, `themes/` and `plugins/`. WordPress and the
 database are local and ignored by Git. To delete them:
@@ -40,8 +41,14 @@ This also updates PHP, MariaDB and Caddy. WordPress updates itself.
 
 ## Limits
 
-- Outbound internet is open. Plugins that send mail through their own SMTP
-  server or API bypass Mailpit and can send real mail.
+- The jail can only reach wordpress.org and the site's `allowedDomains`. Blocked
+  requests are in `proxy.log` in the newest directory of
+  `~/.local/state/agent-sandbox`.
+- PHP code that ignores proxy settings, such as `file_get_contents()`, can't
+  reach the internet at all.
+- Your browser is outside the jail, so scripts on the site's pages are not
+  restricted.
+- Plugins that send mail through an allowed domain bypass Mailpit.
 - The project path must be short: macOS limits socket paths to 103 bytes.
 
 ## Known issues

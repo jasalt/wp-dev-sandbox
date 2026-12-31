@@ -17,6 +17,10 @@
       theme = "my-theme";
       plugins = [ "my-plugin" ];
 
+      # Internet access from the jail, besides wordpress.org. Includes
+      # subdomains; null allows everything.
+      allowedDomains = [ ];
+
       # PHP version, as a Nixpkgs attribute.
       # php = "php85";
     };
