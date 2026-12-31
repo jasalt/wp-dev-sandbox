@@ -17,6 +17,10 @@ let
   inherit (pkgs) lib mariadb;
   url = "http://127.0.0.1:${toString port}";
   fallbackTheme = "twentytwentyfive";
+  # On Linux, published ports arrive at the jail's external address, not its
+  # loopback. The host still publishes them on 127.0.0.1 only.
+  listenAddr = if pkgs.stdenv.hostPlatform.isLinux then "0.0.0.0" else "127.0.0.1";
+  noProxy = "localhost,127.0.0.1,::1";
 
   mail = mailPort != null;
   mailUrl = "http://127.0.0.1:${toString mailPort}";
@@ -108,7 +112,7 @@ let
       persist_config off
     }
     ${url} {
-      bind 127.0.0.1
+      bind ${listenAddr}
       root * "{$SITE_ROOT}/wordpress"
       php_fastcgi "unix/{$SITE_RUN}/php-fpm.sock"
       file_server
@@ -119,7 +123,7 @@ let
   '';
 
   mailpitStart = script "mailpit-start" ''
-    exec ${lib.getExe pkgs.mailpit} --listen 127.0.0.1:${toString mailPort} \
+    exec ${lib.getExe pkgs.mailpit} --listen ${listenAddr}:${toString mailPort} \
       --smtp "unix:$SITE_RUN/smtp.sock:0600" \
       --database "$PWD/.state/mail.db" --disable-version-check
   '';
@@ -270,6 +274,12 @@ let
       # On Linux this would redirect the jail's own loopback to the host,
       # looping requests to the published port. macOS shares the host's loopback.
       allowedHostPorts = lib.optional pkgs.stdenv.hostPlatform.isDarwin port;
+      # Lets WordPress call itself (WP-Cron, Site Health). On Linux the jail
+      # sets these only when a host port is allowed.
+      env = {
+        NO_PROXY = noProxy;
+        no_proxy = noProxy;
+      };
     };
     wp = jail {
       pkg = wp;
